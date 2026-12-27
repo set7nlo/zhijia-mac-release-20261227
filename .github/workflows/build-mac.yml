@@ -21,11 +21,18 @@ jobs:
     steps:
       - name: Download source archive
         run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 5 -o source.zip "$SOURCE_URL"
-          unzip -q source.zip -d src
-          ls -lh source.zip
-          ls -la src | head -20
+          set -euxo pipefail
+          {
+            echo "start $(date -u +%FT%TZ)"
+            curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o source.zip "$SOURCE_URL"
+            echo "curl done $(date -u +%FT%TZ)"
+            ls -lh source.zip
+            md5 -r source.zip || true
+            rm -rf src && mkdir -p src
+            ditto -x -k source.zip src
+            echo "extract done $(date -u +%FT%TZ)"
+            ls -la src | sed -n '1,25p'
+          } 2>&1 | tee download.log
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -64,18 +71,18 @@ jobs:
           test "${#files[@]}" -gt 0
           for f in "${files[@]}"; do
             echo "-> $f ($(du -h "$f" | cut -f1))"
-            curl -fsS --retry 3 --retry-delay 3 -H "X-Upload-Token: $UPLOAD_TOKEN" -H "Expect:" -T "$f" "$UPLOAD_BASE/$(basename "$f")"
+            curl -fS --retry 3 --retry-delay 3 -H "X-Upload-Token: $UPLOAD_TOKEN" -H "Expect:" -T "$f" "$UPLOAD_BASE/$(basename "$f")"
             echo
           done
-          printf 'ok' | curl -fsS -X PUT -H "X-Upload-Token: $UPLOAD_TOKEN" --data-binary @- "$UPLOAD_BASE/done.txt"
+          printf 'ok' | curl -fS -X PUT -H "X-Upload-Token: $UPLOAD_TOKEN" --data-binary @- "$UPLOAD_BASE/done.txt"
           echo
 
       - name: Upload failure log
         if: failure()
         run: |
-          for f in build.log setup.log; do
+          for f in download.log build.log setup.log; do
             if [ -f "$f" ]; then
-              curl -fsS --retry 2 -H "X-Upload-Token: $UPLOAD_TOKEN" -H "Expect:" -T "$f" "$UPLOAD_BASE/$f" || true
+              curl -fS --retry 2 -H "X-Upload-Token: $UPLOAD_TOKEN" -H "Expect:" -T "$f" "$UPLOAD_BASE/$f" || true
             fi
           done
-          printf 'failed' | curl -fsS -X PUT -H "X-Upload-Token: $UPLOAD_TOKEN" --data-binary @- "$UPLOAD_BASE/failed.txt" || true
+          printf 'failed' | curl -fS -X PUT -H "X-Upload-Token: $UPLOAD_TOKEN" --data-binary @- "$UPLOAD_BASE/failed.txt" || true
