@@ -1,98 +1,13 @@
-name: Build macOS Universal (unsigned internal)
+name: Build macOS Universal (manual template)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-env:
-  SOURCE_URL: https://gw.njlsf.cn/macbuild-4386edaac143fb51a176/source.zip
-  UPLOAD_BASE: https://gw.njlsf.cn/macbuild-4386edaac143fb51a176/upload
-  UPLOAD_TOKEN: 4386edaac143fb51a176
+  contents: read
 
 jobs:
-  build-macos:
-    runs-on: macos-15-intel
-    timeout-minutes: 40
+  placeholder:
+    runs-on: ubuntu-latest
     steps:
-      - name: Download source archive
-        run: |
-          set -euxo pipefail
-          {
-            echo "start $(date -u +%FT%TZ)"
-            curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o source.zip "$SOURCE_URL"
-            echo "curl done $(date -u +%FT%TZ)"
-            ls -lh source.zip
-            md5 -r source.zip || true
-            rm -rf src && mkdir -p src
-            ditto -x -k source.zip src
-            echo "extract done $(date -u +%FT%TZ)"
-            ls -la src | sed -n '1,25p'
-          } 2>&1 | tee download.log
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        working-directory: src
-        run: |
-          set -o pipefail
-          npm ci 2>&1 | tee ../setup.log
-
-      - name: Build Universal dmg + zip (ad-hoc signed)
-        working-directory: src
-        run: |
-          set -o pipefail
-          npm run dist:mac 2>&1 | tee ../build.log
-
-      - name: Inspect artifacts
-        run: |
-          ls -lh src/dist || true
-          APP_PATH="$(find src/dist -maxdepth 2 -type d -name '*.app' | head -n 1 || true)"
-          if [ -n "${APP_PATH}" ]; then
-            echo "app: ${APP_PATH}"
-            codesign --verify --deep --strict --verbose=2 "${APP_PATH}" || true
-            codesign -dv --verbose=2 "${APP_PATH}" 2>&1 | sed -n '1,12p' || true
-          fi
-
-      - name: Publish macOS release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="zhijia-mac-0.2.106"
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.106" --notes "macOS Universal (Intel + Apple Silicon) unsigned internal build"
-          fi
-          for f in src/dist/*.dmg src/dist/*.zip; do
-            if [ -f "$f" ]; then
-              echo "uploading release asset: $f"
-              gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"
-            fi
-          done
-
-      - name: Preserve macOS artifacts on GitHub
-        uses: actions/upload-artifact@v4
-        with:
-          name: zhijia-mac-universal-0.2.106
-          path: |
-            src/dist/*.dmg
-            src/dist/*.zip
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Upload failure log
-        if: failure()
-        run: |
-          for f in download.log build.log setup.log; do
-            if [ -f "$f" ]; then
-              curl -fS --max-time 60 --retry 2 -H "X-Upload-Token: $UPLOAD_TOKEN" -H "Expect:" -T "$f" "$UPLOAD_BASE/$f" || true
-            fi
-          done
-          printf 'failed' | curl -fS --max-time 30 -X PUT -H "X-Upload-Token: $UPLOAD_TOKEN" --data-binary @- "$UPLOAD_BASE/failed.txt" || true
+      - run: echo "Temporary build channel removed"
