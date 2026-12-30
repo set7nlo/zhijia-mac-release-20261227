@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 env:
-  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20261230.zip
+  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20261230b.zip
 
 jobs:
   build-macos:
@@ -26,7 +26,7 @@ jobs:
           ditto -x -k source.zip src
           ls -la src | sed -n '1,25p'
           node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.107') process.exit(1);"
-          grep -n '20261230mac1' src/index.html | head -n 2
+          grep -n '20261230mac2' src/index.html | head -n 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="zhijia-mac-0.2.107"
-          NOTES="智家全屋智能设计 Mac 0.2.107：与 Windows 0.2.107 功能同步（启动遮罩/登录令牌续期/方案输出 4 栏/灯光模式分组叠图/画光源压暗/网页版导出修复），保留 macOS 红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
+          NOTES="智家全屋智能设计 Mac 0.2.107：与 Windows 0.2.107 功能同步（启动遮罩/登录令牌续期/方案输出 4 栏/灯光模式分组叠图/画光源压暗/网页版导出修复），修复设计网「进画布」提示画布模块未就绪；保留 macOS 红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.107" --notes "$NOTES"
           else
