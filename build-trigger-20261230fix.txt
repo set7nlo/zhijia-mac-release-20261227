@@ -1,0 +1,4 @@
+Trigger Mac 0.2.107 rebuild with the external fixed source.
+Source COS key: zhijia/mac/zhijia-mac-source-20261230d.zip (same key, replaced with fixed source)
+Source SHA256: C9A749A91AFECF9F7EAC1356E9DBC69416046F498725FF48E684E0FB8A55336A
+Source size: 59477817 bytes
