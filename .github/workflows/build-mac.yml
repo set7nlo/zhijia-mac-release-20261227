@@ -45,14 +45,30 @@ jobs:
 
       - name: Inspect artifacts
         run: |
-          ls -lh src/dist || true
+          set -euo pipefail
+          ls -lh src/dist
           APP_PATH="$(find src/dist -maxdepth 2 -type d -name '*.app' | head -n 1 || true)"
           if [ -n "${APP_PATH}" ]; then
             echo "app: ${APP_PATH}"
             codesign --verify --deep --strict --verbose=2 "${APP_PATH}" || true
             codesign -dv --verbose=2 "${APP_PATH}" 2>&1 | sed -n '1,12p' || true
           fi
-          shasum -a 256 src/dist/*.dmg src/dist/*.zip || true
+          shasum -a 256 src/dist/*.dmg src/dist/*.zip
+          mkdir -p upload
+          cp src/dist/*.dmg upload/Zhijia-Studio-0.2.108-mac-universal.dmg
+          cp src/dist/*.zip upload/Zhijia-Studio-0.2.108-mac-universal.zip
+          ls -lh upload
+          shasum -a 256 upload/*
+
+      - name: Preserve macOS artifacts on GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhijia-mac-universal-0.2.108
+          path: |
+            upload/Zhijia-Studio-0.2.108-mac-universal.dmg
+            upload/Zhijia-Studio-0.2.108-mac-universal.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish macOS release assets
         env:
@@ -66,19 +82,12 @@ jobs:
           else
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.108" --notes "$NOTES"
           fi
-          for f in src/dist/*.dmg src/dist/*.zip; do
-            if [ -f "$f" ]; then
-              gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"
-            fi
+          for f in upload/Zhijia-Studio-0.2.108-mac-universal.dmg upload/Zhijia-Studio-0.2.108-mac-universal.zip; do
+            ok=0
+            for attempt in 1 2 3; do
+              if gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" != "1" ]; then echo "upload failed: $f"; exit 1; fi
           done
           gh release view "$TAG" --json url,assets
-
-      - name: Preserve macOS artifacts on GitHub
-        uses: actions/upload-artifact@v4
-        with:
-          name: zhijia-mac-universal-0.2.108
-          path: |
-            src/dist/*.dmg
-            src/dist/*.zip
-          if-no-files-found: error
-          retention-days: 14
