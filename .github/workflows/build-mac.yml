@@ -10,14 +10,14 @@ permissions:
   contents: write
 
 env:
-  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20261230d.zip
+  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20270101.zip
 
 jobs:
   build-macos:
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
-      - name: Download synced Mac source (0.2.107)
+      - name: Download synced Mac source (0.2.108)
         run: |
           set -euxo pipefail
           curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o source.zip "$SOURCE_URL"
@@ -25,9 +25,10 @@ jobs:
           rm -rf src && mkdir -p src
           ditto -x -k source.zip src
           ls -la src | sed -n '1,25p'
-          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.107') process.exit(1);"
-          grep -n '20261230mac4' src/index.html | head -n 2
-          grep -n 'workshop-indoor-data.js?v=20261230a' src/index.html | head -n 2
+          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.108') process.exit(1);"
+          grep -n '20270101mac4' src/index.html | head -n 2
+          grep -n 'gw-lay-lab-modes' src/index.html | head -n 2
+          grep -n '会客模式' src/canvas.js | head -n 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -58,24 +59,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="zhijia-mac-0.2.107"
-          NOTES="智家全屋智能设计 Mac 0.2.107：与 Windows 0.2.107 功能同步（启动遮罩/登录令牌续期/方案输出 4 栏/灯光模式分组叠图/画光源压暗/网页版导出修复），修复室内灯光模式昼夜不稳定（观影模式固定夜晚并统一其他模式昼夜与窗帘设定），文案页统计改为文案下方纯文字区并自动填入设备与光源数量（去掉透明框，区域占留白 1/5），修复设计网「进画布」提示画布模块未就绪；保留 macOS 红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
+          TAG="zhijia-mac-0.2.108"
+          NOTES="智家全屋智能设计 Mac 0.2.108：与 Windows 0.2.108 功能同步。方案输出新增「照明参数」栏（空间参数库 + 照度与灯具数量计算，一键填入留白）；新增「光的实验室（交互预览）」独立页，支持导出网页版滑条交互；新增 15°/24°/36°/45°/60° 光束角按钮、色温联动光束颜色、射灯立面图，以及会客/温馨/就餐/起夜/浪漫五种场景模式；清除「极物 GIWIN」标识统一为「智家」品牌；保留 macOS 原生红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.107" --notes "$NOTES"
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.108" --notes "$NOTES"
           else
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.107" --notes "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.108" --notes "$NOTES"
           fi
           for f in src/dist/*.dmg src/dist/*.zip; do
             if [ -f "$f" ]; then
               gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"
             fi
           done
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets
+          gh release view "$TAG" --json url,assets
 
       - name: Preserve macOS artifacts on GitHub
         uses: actions/upload-artifact@v4
         with:
-          name: zhijia-mac-universal-0.2.107
+          name: zhijia-mac-universal-0.2.108
           path: |
             src/dist/*.dmg
             src/dist/*.zip
