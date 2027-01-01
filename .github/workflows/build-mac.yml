@@ -27,7 +27,7 @@ jobs:
           ls -la src | sed -n '1,25p'
           node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.110') process.exit(1);"
           grep -n '20270101mac23' src/index.html | head -n 2
-          grep -n '图标与参数' src/index.html | head -n 2
+          grep -n '图标与参数' src/canvas.js | head -n 2
           grep -n 'gw-lay-lighting-actions' src/index.html | head -n 2
           grep -n 'gw-lay-lab-modes' src/index.html | head -n 2
           grep -n 'min-height:100svh' src/canvas.js | head -n 2
