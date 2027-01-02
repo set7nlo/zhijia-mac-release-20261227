@@ -10,14 +10,14 @@ permissions:
   contents: write
 
 env:
-  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20270101c.zip
+  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20270102a.zip
 
 jobs:
   build-macos:
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
-      - name: Download synced Mac source (0.2.110)
+      - name: Download synced Mac source (0.2.111)
         run: |
           set -euxo pipefail
           curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o source.zip "$SOURCE_URL"
@@ -25,12 +25,14 @@ jobs:
           rm -rf src && mkdir -p src
           ditto -x -k source.zip src
           ls -la src | sed -n '1,25p'
-          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.110') process.exit(1);"
-          grep -n '20270101mac23' src/index.html | head -n 2
+          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.111') process.exit(1);"
+          grep -n '20270102mac32' src/index.html | head -n 2
           grep -n '图标与参数' src/canvas.js | head -n 2
           grep -n 'gw-lay-lighting-actions' src/index.html | head -n 2
           grep -n 'gw-lay-lab-modes' src/index.html | head -n 2
-          grep -n 'min-height:100svh' src/canvas.js | head -n 2
+          grep -n 'stack-airflow-switch' src/index.html | head -n 2
+          grep -n '射灯' src/canvas.js | head -n 2
+          grep -n 'limitLayoutCoverConceptHalf' src/canvas.js | head -n 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -57,18 +59,18 @@ jobs:
           fi
           shasum -a 256 src/dist/*.dmg src/dist/*.zip
           mkdir -p upload
-          cp src/dist/*.dmg upload/Zhijia-Studio-0.2.110-mac-universal.dmg
-          cp src/dist/*.zip upload/Zhijia-Studio-0.2.110-mac-universal.zip
+          cp src/dist/*.dmg upload/Zhijia-Studio-0.2.111-mac-universal.dmg
+          cp src/dist/*.zip upload/Zhijia-Studio-0.2.111-mac-universal.zip
           ls -lh upload
           shasum -a 256 upload/*
 
       - name: Preserve macOS artifacts on GitHub
         uses: actions/upload-artifact@v4
         with:
-          name: zhijia-mac-universal-0.2.110
+          name: zhijia-mac-universal-0.2.111
           path: |
-            upload/Zhijia-Studio-0.2.110-mac-universal.dmg
-            upload/Zhijia-Studio-0.2.110-mac-universal.zip
+            upload/Zhijia-Studio-0.2.111-mac-universal.dmg
+            upload/Zhijia-Studio-0.2.111-mac-universal.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -77,14 +79,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="zhijia-mac-0.2.110"
-          NOTES="智家全屋智能设计 Mac 0.2.110：与 Windows 0.2.110 功能同步。方案输出新增无线/PLC/总线智能改电方案与光的实验室独立页；灯光模式页新增空调/地暖送风模拟，送风面板改为半透明分栏并支持按页开启、模式与风速切换；送风面板开关移至预览页右下角，照明参数合并到「图标与参数」页签，底部新增页面等按钮优化；保留 macOS 原生红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
+          TAG="zhijia-mac-0.2.111"
+          NOTES="智家全屋智能设计 Mac 0.2.111：与 Windows 0.2.111 功能同步。方案输出画光源新增平面射灯（直线喇叭形渐变光束）；三套改电方案背景图墙面线管全部开槽；送风面板温控旋钮按参考样式重做并支持旋转调温；首页恢复 AI 自动撰写方案与文案，封面理念文案精简；项目位置支持移动硬盘热插拔自动回退与恢复；保留 macOS 原生红绿灯、应用菜单与 Command 快捷键；Universal 未签名内测包。"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.110" --notes "$NOTES"
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.111" --notes "$NOTES"
           else
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.110" --notes "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.111" --notes "$NOTES"
           fi
-          for f in upload/Zhijia-Studio-0.2.110-mac-universal.dmg upload/Zhijia-Studio-0.2.110-mac-universal.zip; do
+          for f in upload/Zhijia-Studio-0.2.111-mac-universal.dmg upload/Zhijia-Studio-0.2.111-mac-universal.zip; do
             ok=0
             for attempt in 1 2 3; do
               if gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
