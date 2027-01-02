@@ -10,14 +10,14 @@ permissions:
   contents: write
 
 env:
-  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20270102b.zip
+  SOURCE_URL: https://wujie-update-1301347122.cos.ap-beijing.myqcloud.com/zhijia/mac/zhijia-mac-source-20270102c.zip
 
 jobs:
   build-macos:
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
-      - name: Download synced Mac source (0.2.112)
+      - name: Download synced Mac source (0.2.113)
         run: |
           set -euxo pipefail
           curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o source.zip "$SOURCE_URL"
@@ -25,13 +25,13 @@ jobs:
           rm -rf src && mkdir -p src
           ditto -x -k source.zip src
           ls -la src | sed -n '1,25p'
-          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.112') process.exit(1);"
-          grep -n '20270102mac33' src/index.html | head -n 2
+          node -e "const p=require('./src/package.json'); console.log('source version', p.version); if(p.version!=='0.2.113') process.exit(1);"
+          grep -n '20270102mac34' src/index.html | head -n 2
           grep -n '20270102mac25' src/index.html | head -n 2
+          grep -n 'layout-mask, #layout-mask button' src/index.html | head -n 2
           grep -n 'lay-back' src/canvas.js | head -n 2
           grep -n 'gw-lay-back-btn' src/index.html | head -n 2
           grep -n 'layout-mask' src/app.js | head -n 2
-          grep -n '20270102mac32' src/canvas.js src/index.html | head -n 2 || true
           grep -n '射灯' src/canvas.js | head -n 2
           grep -n 'stack-airflow-switch' src/index.html | head -n 2
 
@@ -60,18 +60,18 @@ jobs:
           fi
           shasum -a 256 src/dist/*.dmg src/dist/*.zip
           mkdir -p upload
-          cp src/dist/*.dmg upload/Zhijia-Studio-0.2.112-mac-universal.dmg
-          cp src/dist/*.zip upload/Zhijia-Studio-0.2.112-mac-universal.zip
+          cp src/dist/*.dmg upload/Zhijia-Studio-0.2.113-mac-universal.dmg
+          cp src/dist/*.zip upload/Zhijia-Studio-0.2.113-mac-universal.zip
           ls -lh upload
           shasum -a 256 upload/*
 
       - name: Preserve macOS artifacts on GitHub
         uses: actions/upload-artifact@v4
         with:
-          name: zhijia-mac-universal-0.2.112
+          name: zhijia-mac-universal-0.2.113
           path: |
-            upload/Zhijia-Studio-0.2.112-mac-universal.dmg
-            upload/Zhijia-Studio-0.2.112-mac-universal.zip
+            upload/Zhijia-Studio-0.2.113-mac-universal.dmg
+            upload/Zhijia-Studio-0.2.113-mac-universal.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -80,14 +80,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="zhijia-mac-0.2.112"
-          NOTES="智家全屋智能设计 Mac 0.2.112：修复方案输出全屏页无法返回画布的问题——头部新增「← 返回画布」按钮并避开原生红绿灯区域；方案输出打开时点击窗口原生关闭按钮先返回画布，不再直接关闭软件。其余功能与 0.2.111 一致。"
+          TAG="zhijia-mac-0.2.113"
+          NOTES="智家全屋智能设计 Mac 0.2.113：方案输出全屏页右上角只保留「← 返回画布」按钮，去掉叉号与最大化/还原按钮；方案输出遮罩整体声明为 no-drag，修复顶部按钮被 Mac 顶栏拖拽区拦截、点击无反应的问题。其余功能与 0.2.112 一致。"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.112" --notes "$NOTES"
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "智家全屋智能设计 Mac 0.2.113" --notes "$NOTES"
           else
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.112" --notes "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "智家全屋智能设计 Mac 0.2.113" --notes "$NOTES"
           fi
-          for f in upload/Zhijia-Studio-0.2.112-mac-universal.dmg upload/Zhijia-Studio-0.2.112-mac-universal.zip; do
+          for f in upload/Zhijia-Studio-0.2.113-mac-universal.dmg upload/Zhijia-Studio-0.2.113-mac-universal.zip; do
             ok=0
             for attempt in 1 2 3; do
               if gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
